@@ -1,0 +1,37 @@
+name: compiler
+# Builds Rattle's compiler from Anthropic's source, then checks one small example, whole and broken.
+# It takes about 7 hours, and a job may run for 6, so the build is split into parts.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compiler
+jobs:
+  part-1:
+    uses: ./.github/workflows/compiler-part.yml
+    with:
+      part: 1
+  part-2:
+    needs: part-1
+    if: needs.part-1.outputs.done != 'true'
+    uses: ./.github/workflows/compiler-part.yml
+    with:
+      part: 2
+  part-3:
+    needs: part-2
+    if: needs.part-2.outputs.done != 'true'
+    uses: ./.github/workflows/compiler-part.yml
+    with:
+      part: 3
+  examples:
+    needs: [part-1, part-2, part-3]
+    if: >-
+      !cancelled() && (needs.part-1.outputs.done == 'true' ||
+      needs.part-2.outputs.done == 'true' || needs.part-3.outputs.done == 'true')
+    uses: ./.github/workflows/examples.yml
+    with:
+      compiler_run: ${{ github.run_id }}
+    permissions:
+      contents: read
+      actions: read

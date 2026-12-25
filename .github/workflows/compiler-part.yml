@@ -1,0 +1,68 @@
+name: compiler-part
+# One part of the compiler build: takes up the last part's progress, builds for up to 5.5 hours,
+# and saves its own. It uploads the compiler once that is done.
+on:
+  workflow_call:
+    inputs:
+      part:
+        required: true
+        type: number
+    outputs:
+      done:
+        description: Whether the compiler is built
+        value: ${{ jobs.build.outputs.done }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Get Rattle and its tools
+        run: scripts/setup.sh --with-rust
+      - name: Restore progress
+        if: inputs.part > 1
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            rattle-src/rattle/build
+            .build-state
+          key: progress-${{ github.run_id }}-part${{ inputs.part }}-none
+          restore-keys: progress-${{ github.run_id }}-
+      - name: Build
+        id: build
+        run: |
+          code=0 SECONDS=0
+          timeout --kill-after=60 325m scripts/build.sh || code=$?
+          if [ -f .build-state/done-check ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          elif [ $SECONDS -ge $((325 * 60)) ] && [ "${{ inputs.part }}" -lt 3 ]; then
+            echo "Out of time. The next part goes on from here."
+          else
+            echo "::error::The build stopped with status $code"
+            exit 1
+          fi
+      - name: Save progress
+        if: steps.build.outputs.done != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            rattle-src/rattle/build
+            .build-state
+          key: progress-${{ github.run_id }}-part${{ inputs.part }}
+      - name: Upload the compiler
+        if: steps.build.outputs.done == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rattle-compiler
+          path: |
+            rattle-src/rattle/build/rattle
+            .build-state/seconds.tsv
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+    outputs:
+      done: ${{ steps.build.outputs.done }}

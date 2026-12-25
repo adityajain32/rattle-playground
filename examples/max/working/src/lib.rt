@@ -1,0 +1,9 @@
+// Adapted from Rattle's tests/programs/separate/a. Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}

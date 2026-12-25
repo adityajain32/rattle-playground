@@ -1,0 +1,6 @@
+.DS_Store
+/rattle-src
+/.build-state
+/results
+bazel-*
+node_modules

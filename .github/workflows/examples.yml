@@ -1,0 +1,53 @@
+name: examples
+# Runs the real Rattle on examples/, and keeps exactly what it said.
+on:
+  workflow_call:
+    inputs:
+      compiler_run:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      compiler_run:
+        description: The id of the compiler run to take Rattle from
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  examples:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Get Rattle and its tools
+        run: scripts/setup.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: rattle-compiler
+          path: compiler
+          run-id: ${{ inputs.compiler_run }}
+          github-token: ${{ github.token }}
+      - name: Put the compiler in place
+        run: install -D "$(find compiler -name rattle -type f)" rattle-src/rattle/build/rattle
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: ~/bazel-disk
+          key: library-3237c14-${{ inputs.compiler_run }}
+      - name: Check Rattle's library, then each example
+        run: python3 scripts/record.py
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/bazel-disk
+          key: library-3237c14-${{ inputs.compiler_run }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: results
+          retention-days: 90
