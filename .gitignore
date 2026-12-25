@@ -4,3 +4,4 @@
 /results
 bazel-*
 node_modules
+/site/dist
