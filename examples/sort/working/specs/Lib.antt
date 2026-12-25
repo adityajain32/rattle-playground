@@ -1,0 +1,5 @@
+from RattleGenerated.Prelude use List, [], cond, eqb, ℕ, ◌+◌, ◌∷◌
+
+abbrev pub how_many : ℕ → List ℕ → ℕ
+how_many _ [] = 0
+how_many n (x ∷ rest) = cond (eqb n x) 1 0 + how_many n rest

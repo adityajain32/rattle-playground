@@ -1,0 +1,6 @@
+#[total]
+pub fn add_points(score: u8, bonus: u8) -> u8
+    ensures { result ≡ min (score + bonus) 255 }
+{
+    if score < 255 { score + bonus } else { 255 }
+}

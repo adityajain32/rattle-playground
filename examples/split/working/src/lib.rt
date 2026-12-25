@@ -1,0 +1,10 @@
+#[total]
+pub fn split(total: u32) -> (u32, u32, u32)
+    ensures nothing_lost { result.0 + result.1 + result.2 ≡ total }
+    ensures fair { result.0 ≤ result.1 × result.1 ≤ result.2 × result.2 ≤ result.0 + 1 }
+{
+    let a = total / 3;
+    let b = (total - a) / 2;
+    let c = total - a - b;
+    (a, b, c)
+}

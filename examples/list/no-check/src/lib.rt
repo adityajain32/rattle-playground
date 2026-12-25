@@ -1,0 +1,8 @@
+ghost { from native.List use get_or };
+
+#[total]
+pub fn pick(items: &[u32], i: usize, fallback: u32) -> u32
+    ensures { result ≡ get_or items.now i fallback }
+{
+    items[i]
+}
